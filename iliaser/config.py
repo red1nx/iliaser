@@ -9,33 +9,41 @@ from pathlib import Path
 CONFIG_FILE = Path("config.toml")
 
 TEMPLATE = """\
-# iliaser – Einstellungen
-# Diese Datei gehört dir: iliaser legt sie nur an, wenn sie fehlt, und
-# überschreibt sie nie. Die ref_id eines Kurses zeigt ./run.sh courses.
+# iliaser configuration
+#
+# iliaser creates this file if it is missing and never overwrites it.
+# Any setting you leave out falls back to the default shown here.
 
-[allgemein]
-# Zielordner für sync (relativ zum Projektordner oder absolut)
-ziel = "downloads"
-# Pause zwischen zwei Anfragen an ILIAS in Sekunden
-pause_sekunden = 1.0
+[general]
 
-# Welche Dateitypen geladen werden. Standard: nur PDF.
-#   "pdf", "docx", "zip" …   einzelne Endungen
-#   "alle"                   alles außer Videos
-#   "video"                  Videos, nur wenn es hier ausdrücklich steht
-# Beispiel für wirklich alles: dateitypen = ["alle", "video"]
-dateitypen = ["pdf"]
+# Download directory: absolute, or relative to the project directory.
+target = "downloads"
 
-# Kurse/Gruppen, die nie geladen werden: ref_id oder exakter Titel
-ausschliessen = [
+# Minimum delay between two requests to ILIAS, in seconds.
+request_delay = 1.0
+
+# File types to download.
+#   "pdf", "docx", "zip", ...   individual file extensions
+#   "all"                       every file type except video
+#   "video"                     video files (never included unless listed)
+# To download everything, use ["all", "video"].
+file_types = ["pdf"]
+
+# Courses and groups to skip, by ref_id or exact title.
+# Run "./run.sh courses" to look up a ref_id.
+exclude = [
   # 123456,
-  # "Titel eines Kurses",
+  # "Course title",
 ]
 
-# Eigene Ordnernamen für Kurse:  ref_id = "Ordnername"
-[kursnamen]
-# 123456 = "Mathe 1"
+# Custom folder names: ref_id = "Folder name"
+[course_names]
+# 123456 = "Mathematics 1"
 """
+
+# Frühere deutsche Namen. Sie gelten weiter, der englische Name hat Vorrang.
+OLD_NAMES = {"target": "ziel", "request_delay": "pause_sekunden", "file_types": "dateitypen",
+             "exclude": "ausschliessen"}
 
 
 class ConfigError(Exception):
@@ -48,8 +56,9 @@ VIDEO_EXTS = {"mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv", "mpg", "m
 
 def _file_types(value) -> frozenset[str]:
     if not isinstance(value, list) or not all(isinstance(v, str) and v.strip(" .*") for v in value):
-        raise ConfigError('dateitypen muss eine Liste sein, z. B. dateitypen = ["pdf"]')
-    return frozenset(v.strip().lstrip("*.").lower() for v in value)
+        raise ConfigError('file_types must be a list, e.g. file_types = ["pdf"]')
+    types = {v.strip().lstrip("*.").lower() for v in value}
+    return frozenset("all" if t == "alle" else t for t in types)
 
 
 @dataclass
@@ -65,7 +74,7 @@ class Config:
         ext = ext.lower().lstrip(".")
         if ext in self.file_types:
             return True
-        return ("video" if ext in VIDEO_EXTS else "alle") in self.file_types
+        return ("video" if ext in VIDEO_EXTS else "all") in self.file_types
 
     def is_excluded(self, ref_id: int, title: str) -> bool:
         for e in self.exclude:
@@ -82,7 +91,7 @@ def _int_keys(d: dict, section: str) -> dict[int, str]:
         try:
             out[int(k)] = str(v)
         except ValueError:
-            raise ConfigError(f"[{section}]: Schlüssel '{k}' ist keine ref_id (Zahl).")
+            raise ConfigError(f"[{section}]: key '{k}' is not a ref_id (number).")
     return out
 
 
@@ -103,12 +112,18 @@ def load_config(path: Path = CONFIG_FILE) -> Config:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as e:
-        raise ConfigError(f"config.toml ist fehlerhaft: {e}") from e
-    g = data.get("allgemein", {})
+        raise ConfigError(f"config.toml is invalid: {e}") from e
+    old, new = data.get("allgemein", {}), data.get("general", {})
+
+    def get(name: str, default):
+        return new.get(name, old.get(OLD_NAMES[name], default))
+
+    names = _int_keys(data.get("kursnamen", {}), "kursnamen")
+    names.update(_int_keys(data.get("course_names", {}), "course_names"))
     return Config(
-        target=str(g.get("ziel", "downloads")),
-        delay_s=float(g.get("pause_sekunden", 1.0)),
-        file_types=_file_types(g.get("dateitypen", ["pdf"])),
-        exclude=list(g.get("ausschliessen", [])),
-        course_names=_int_keys(data.get("kursnamen", {}), "kursnamen"),
+        target=str(get("target", "downloads")),
+        delay_s=float(get("request_delay", 1.0)),
+        file_types=_file_types(get("file_types", ["pdf"])),
+        exclude=list(get("exclude", [])),
+        course_names=names,
     )

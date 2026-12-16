@@ -168,29 +168,29 @@ class TestSync(DownloadCase):
         self.run_sync()
         self.assertEqual((folder / "Skript.pdf").read_bytes(), b"Version 1")
         n = len(Handler.cookies_seen)
-        self.assertIn("unverändert 1", self.run_sync()[1])
+        self.assertIn("unchanged: 1", self.run_sync()[1])
         self.assertEqual(len(Handler.cookies_seen), n)           # kein zweiter Download
         Handler.content = b"Version 2"
         self.run_sync(day="2026-11-01")
         self.assertEqual((folder / "Skript.pdf").read_bytes(), b"Version 1")
         self.assertEqual((folder / "Skript (2026-11-01).pdf").read_bytes(), b"Version 2")
-        self.assertIn("unverändert 1", self.run_sync(day="2026-11-01")[1])
+        self.assertIn("unchanged: 1", self.run_sync(day="2026-11-01")[1])
 
     def test_only_pdf_by_default(self):
         for name, ext in (("Film.mp4", "mp4"), ("Film.mp4", ""), ("Folien.pptx", "pptx")):
             out = self.run_sync(name=name, ext=ext)[1]
-            self.assertIn("übersprungen: 1 Dateien", out)
+            self.assertIn("Skipped by file type: 1", out)
         self.assertEqual(Handler.cookies_seen, [])               # gar nicht erst angefragt
         self.run_sync(name="Film.mp4", ext="mp4", cfg=Config(file_types=frozenset({"video"})))
         self.assertIn("Film.mp4", self.names())
 
     def test_cloud_file_without_extension_is_no_pdf(self):
         item = Item(5, "file", "Dockerfile", "x", key="cloud:1:/Dockerfile")
-        self.assertEqual(sync.file_type(PlannedFile(item, [], "Dockerfile", "x")), "ohne Endung")
-        self.assertFalse(Config().allows_type("ohne Endung"))
+        self.assertEqual(sync.file_type(PlannedFile(item, [], "Dockerfile", "x")), "no extension")
+        self.assertFalse(Config().allows_type("no extension"))
 
     def test_unknown_type_is_decided_by_answer(self):
-        self.assertIn("übersprungen (Typ: mp4)", self.run_sync(href="nolength", name="Extra", ext="")[1])
+        self.assertIn("skipped (type: mp4)", self.run_sync(href="nolength", name="Extra", ext="")[1])
         self.assertNotIn("Extra", " ".join(self.names()))
         self.run_sync(name="Extra", ext="")                      # Server liefert orig.pdf
         self.assertIn("Extra.pdf", self.names())
@@ -198,14 +198,14 @@ class TestSync(DownloadCase):
     def test_failure_is_retried(self):
         code, out = self.run_sync(href="short")
         self.assertEqual(code, 1)
-        self.assertIn("1 Fehler", out)
+        self.assertIn("errors: 1", out)
         self.assertEqual(self.run_sync()[0], 0)
         self.assertIn("Skript.pdf", self.names())
 
     def test_targets_are_independent(self):
         self.run_sync(target="a")
-        self.assertIn("neu 1", self.run_sync(target="b")[1])
-        self.assertIn("unverändert 1", self.run_sync(target="a")[1])
+        self.assertIn("new: 1", self.run_sync(target="b")[1])
+        self.assertIn("unchanged: 1", self.run_sync(target="a")[1])
 
 
 class TestHelpers(unittest.TestCase):

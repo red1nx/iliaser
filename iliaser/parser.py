@@ -261,7 +261,7 @@ def parse_cloud_start(html: str) -> CloudFolder:
     """Liest aus der Startseite, wie der Wurzelordner abgefragt wird."""
     m = _CLOUD_INIT.search(html)
     if not m:
-        raise PageError("Cloud-Ordner hat einen unbekannten Aufbau")
+        raise PageError("cloud folder has an unknown structure")
     return CloudFolder(json.loads(m.group(1)).replace("&amp;", "&"), int(m.group(2)), json.loads(m.group(3)))
 
 
@@ -275,10 +275,10 @@ def parse_cloud_block(text: str, folder: CloudFolder, ref_id: int, base_url: str
     try:
         data = json.loads(text)
     except ValueError:
-        raise PageError("unerwartete Antwort des Cloud-Ordners") from None
+        raise PageError("unexpected response from cloud folder") from None
     if not data.get("success"):
         msg = htmldom.parse(str(data.get("message") or "")).text()
-        raise PageError(msg[:200] or "Cloud-Ordner nicht lesbar")
+        raise PageError(msg[:200] or "cloud folder cannot be read")
     folders, files, locked = [], [], []
     for row in htmldom.parse(data.get("content") or "").find_all("div", "ilObjListRow"):
         m = _CLOUD_ID.match(row.get("id", ""))

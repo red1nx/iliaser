@@ -1,15 +1,22 @@
 # iliaser
 
-Lädt die Dateien aus deinen ILIAS-Kursen in eine übersichtliche Ordnerstruktur.
-Welche Kurse geladen werden und wie die Ordner heißen, bestimmt dein
-ILIAS-**Dashboard**. Standardmäßig werden **nur PDFs** geladen.
+A read-only command-line tool that mirrors files from your ILIAS courses to a
+local folder.
 
-iliaser liest nur: Es lädt nichts hoch, tritt nichts bei, meldet nichts ab und
-öffnet keine Tests oder Übungen.
+- **Follows your dashboard.** The courses and groups on your ILIAS dashboard
+  determine what is downloaded and how the folders are named.
+- **Recursive.** All subfolders are included, as are cloud folders (Sciebo).
+- **Incremental.** Only new and changed files are downloaded. Existing local
+  files are never overwritten or deleted.
+- **PDF by default.** Other file types, including video, are opt-in.
+- **Read-only.** iliaser does not upload, join, leave or submit anything, and it
+  does not open tests or exercises.
+- **Self-contained.** uv, Python, Chromium and all caches stay inside the project
+  directory. See [Uninstalling](#uninstalling) for one exception on macOS.
 
-## Einrichten
+## Installation
 
-macOS und Linux:
+macOS and Linux:
 
 ```bash
 ./run.sh setup
@@ -21,147 +28,168 @@ Windows (PowerShell):
 powershell -ExecutionPolicy Bypass -File .\run.ps1 setup
 ```
 
-Das lädt uv, Python und Chromium in den Projektordner (gut 1 GB). Auf einem
-frischen Linux können Systembibliotheken für Chromium fehlen. Die Fehlermeldung
-nennt sie dann; installieren musst du sie selbst.
+Setup downloads uv, Python and Chromium into the project directory (about 1 GB).
+A minimal Linux system may lack libraries that Chromium needs. In that case the
+error message names them, and you have to install them yourself.
 
-## Benutzen
-
-| Befehl | Wirkung |
-|---|---|
-| `./run.sh login <ilias-url>` | Öffnet ein Browserfenster. Du loggst dich ein, der Rest geht automatisch. |
-| `./run.sh login <ilias-url> --terminal` | Login ohne Fenster, zum Beispiel auf einem Server (siehe unten). |
-| `./run.sh check` | Prüft, ob die Sitzung noch gilt. |
-| `./run.sh courses` | Zeigt die Einträge deines Dashboards mit ihrer `ref_id`. |
-| `./run.sh sync --dry-run` | Zeigt, was geladen würde, ohne etwas zu laden. |
-| `./run.sh sync` | Lädt neue und geänderte Dateien. |
-| `./run.sh test` | Startet die Tests. |
-
-Unter Windows steht überall `.\run.ps1` statt `./run.sh`.
-
-Zusätze für `sync`: `--target PFAD` (anderer Zielordner), `--course REF_ID` (nur
-dieser Eintrag, mehrfach möglich), `--details` (nicht unterstützte Objekte
-einzeln auflisten).
-
-ILIAS beendet Sitzungen nach einiger Zeit ohne Aktivität. iliaser meldet das und
-bittet um einen neuen Login. Der nächste `sync` macht dann dort weiter.
-
-Als `<ilias-url>` reicht die Adresse deiner Hochschule, zum Beispiel
-`www.ilias.fh-dortmund.de`. Beim nächsten Mal genügt `./run.sh login`.
-
-## Login ohne Fenster
+## Quick start
 
 ```bash
-./run.sh login <ilias-url> --terminal
+./run.sh login www.ilias.fh-dortmund.de
 ```
 
-Ein unsichtbarer Browser öffnet die Anmeldeseite, und du antwortest im Terminal:
+```bash
+./run.sh sync --dry-run
+```
+
+```bash
+./run.sh sync
+```
+
+Replace the address with that of your own institution. iliaser detects the path
+to ILIAS and remembers it, so `./run.sh login` is enough from then on.
+
+## Commands
+
+On Windows, use `.\run.ps1` instead of `./run.sh`.
+
+| Command | Description |
+|---|---|
+| `login [URL]` | Log in through a browser window. The URL is only required the first time. |
+| `login [URL] --terminal` | Log in without a window, for example on a server. |
+| `login [URL] --cookie` | Log in with a session cookie copied from another browser. |
+| `check` | Check whether the saved session is still valid. |
+| `courses` | List the dashboard entries with their `ref_id`. |
+| `sync` | Download new and changed files. |
+| `test` | Run the test suite. |
+
+Options for `sync`:
+
+| Option | Description |
+|---|---|
+| `--dry-run` | Show what would be downloaded without downloading it. |
+| `--target PATH` | Use a different download directory. |
+| `--course REF_ID` | Process only this dashboard entry. Can be repeated. |
+| `--details` | List every unsupported object individually. |
+
+ILIAS ends sessions after a period of inactivity. iliaser then asks you to log in
+again, and the next `sync` continues where the last one stopped.
+
+## Logging in without a window
+
+```bash
+./run.sh login --terminal
+```
+
+iliaser opens the login page in an invisible browser and asks for your input in the
+terminal. On Linux without a graphical desktop, this mode is used automatically.
+
+- **Check the server name.** Each prompt shows in square brackets which server
+  receives your input, for example `[login.microsoftonline.com]`.
+- **Second factor.** Authenticator app approvals and one-time codes are supported.
+  Passkeys, Windows Hello, security keys and captchas require a browser window.
+- **Failed attempts.** iliaser stops after three wrong passwords to avoid locking
+  your account.
+- **Unknown pages.** If iliaser does not recognise a page, it prints the page text
+  and stops. It never accepts terms of use on your behalf.
+
+If this does not work at your institution, use `--cookie`. You log in with any
+browser, even on another device, and paste the session cookie into the terminal.
+The command prints instructions.
+
+## Folder structure
 
 ```text
-Anmeldeweg:
-  1) SSO (zentrale Anmeldung der Hochschule)
-  2) ILIAS-Konto (Anmeldename und Passwort)
-Nummer: 1
-[login.microsoftonline.com] Anmeldename oder E-Mail: …
-[login.microsoftonline.com] Passwort (bleibt unsichtbar):
-Bestätige in deiner Authenticator-App die Zahl 47 …
+downloads/<dashboard category>/<course>/<ILIAS folders>/<file>
 ```
 
-- In eckigen Klammern steht der Server, an den deine Eingabe geht. Prüfe ihn, bevor
-  du das Passwort eingibst.
-- Das Passwort wird nicht gespeichert. Nach drei Fehlversuchen bricht iliaser ab,
-  damit dein Konto nicht gesperrt wird.
-- Als zweiter Faktor gehen die Bestätigung in der Authenticator-App und Einmalcodes.
-  Passkeys, Windows Hello, Sicherheitsschlüssel und Captchas brauchen ein Fenster.
-- Seiten, die iliaser nicht kennt, zeigt es an und bricht dann ab. Nutzungsbedingungen
-  bestätigt es nie für dich.
-- Unter Linux ohne grafische Oberfläche startet dieser Weg auch ohne `--terminal`.
+- Categories follow the grouping on your dashboard. Changing that grouping also
+  changes the folder names used for new files.
+- Files and folders that are only linked in the text of a page are stored in a
+  subfolder named `Linked`.
 
-Klappt das an deiner Hochschule nicht, geht `./run.sh login <ilias-url> --cookie`: Du
-loggst dich in einem Browser ein, auch auf einem anderen Gerät, und fügst den
-Sitzungs-Cookie im Terminal ein. Die Anleitung dazu zeigt der Befehl.
+## Configuration
 
-Auch ohne Fenster gilt: Läuft die Sitzung ab, musst du dich neu einloggen.
-
-## Ordnerstruktur
-
-```text
-downloads/<Dashboard-Kategorie>/<Kurs>/<Ordner in ILIAS>/<Datei>
-```
-
-- Jeder Ordner wird mit allen Unterordnern gelesen, auch Cloud-Ordner (Sciebo).
-- Die Kategorien kommen aus der Gruppierung auf dem Dashboard. Stellst du dort
-  die Sortierung um, ändern sich die Ordnernamen für neue Dateien.
-- Nur im Seitentext verlinkte Dateien und Ordner landen in `Verlinkt/`.
-
-## Einstellungen: config.toml
-
-Die Datei wird beim ersten Aufruf angelegt und danach nie überschrieben. Fehlt
-eine Einstellung, gilt der Standard.
+Settings are stored in `config.toml`. iliaser creates the file if it is missing and
+never overwrites it.
 
 ```toml
-[allgemein]
-ziel = "downloads"
-pause_sekunden = 1.0
-dateitypen = ["pdf"]
-ausschliessen = [123456, "Titel eines Kurses"]
+[general]
+target = "downloads"
+request_delay = 1.0
+file_types = ["pdf"]
+exclude = [123456, "Course title"]
 
-[kursnamen]
-123456 = "Mathe 1"
+[course_names]
+123456 = "Mathematics 1"
 ```
 
-`dateitypen` legt fest, was geladen wird:
+| Setting | Default | Description |
+|---|---|---|
+| `target` | `"downloads"` | Download directory, absolute or relative to the project directory. |
+| `request_delay` | `1.0` | Minimum delay between two requests, in seconds. |
+| `file_types` | `["pdf"]` | File types to download (see below). |
+| `exclude` | `[]` | Courses and groups to skip, by `ref_id` or exact title. |
+| `[course_names]` | empty | Custom folder names by `ref_id`. Applies to new files only. |
 
-| Wert | Bedeutung |
+Values for `file_types`:
+
+| Value | Downloads |
 |---|---|
-| `["pdf"]` | nur PDFs (Standard) |
-| `["pdf", "docx", "zip"]` | diese Endungen |
-| `["alle"]` | alles **außer Videos** |
-| `["pdf", "video"]` | PDFs und Videos |
-| `["alle", "video"]` | wirklich alles |
+| `["pdf"]` | PDF files only |
+| `["pdf", "docx", "zip"]` | the listed extensions |
+| `["all"]` | everything **except video** |
+| `["pdf", "video"]` | PDF and video files |
+| `["all", "video"]` | everything |
 
-Wegen des Typs übersprungene Dateien zählt `sync` am Ende auf.
+At the end of each run, `sync` reports how many files were skipped because of their
+type. The German setting names used by earlier versions are still accepted.
 
-## Was mit vorhandenen Dateien passiert
+## How local files are handled
 
-- iliaser löscht und überschreibt nie eine deiner Dateien.
-- Ändert sich eine Datei in ILIAS, kommt die neue Fassung mit Datum dazu:
-  `Skript (2026-11-01).pdf`.
-- Liegt dort schon eine fremde Datei mit diesem Namen, heißt die geladene
-  `Skript (2).pdf`.
-- Löschst oder verschiebst du eine geladene Datei, wird sie beim nächsten `sync`
-  erneut geladen.
-- Neue Namen in `config.toml` gelten nur für neue Dateien.
-- Was geladen wurde, steht in `state.json`. Ohne diese Datei lädt iliaser alles
-  noch einmal, als `… (2).pdf` neben den vorhandenen.
+- **Changed in ILIAS:** the new version is saved next to the old one with a date in
+  its name, for example `Script (2026-11-01).pdf`.
+- **Name already taken:** if another file has the same name, the download is saved
+  as `Script (2).pdf`.
+- **Moved or deleted locally:** the file is downloaded again on the next `sync`.
+- **Download history:** `state.json` records what has been downloaded. Without it,
+  everything is downloaded again alongside the existing files.
 
-## Grenzen
+## Limitations
 
-- Nicht geladen werden zum Beispiel Weblinks, Foren, Tests, Übungen, Lernmodule
-  und eingebettete Videos. `sync` listet die Typen am Ende auf.
-- Geprüft mit ILIAS 9 (FH Dortmund). Die Link-Formen aus ILIAS 8 und 10 sind
-  berücksichtigt, aber nicht an einer echten Instanz getestet.
-- Kurse in Kachelansicht werden als „Unbekannte Darstellung“ gemeldet.
-- `run.ps1` und Linux sind noch nicht getestet.
+- Web links, forums, tests, exercises, learning modules and embedded videos are not
+  downloaded. `sync` lists unsupported object types at the end.
+- Courses that use the tile view are not supported and are reported as
+  `Unknown layout`.
 
-## Sicherheit
+| Environment | Status |
+|---|---|
+| ILIAS 9 (FH Dortmund) | Tested |
+| ILIAS 8 and 10 | Link formats supported, not tested against a live system |
+| macOS | Tested with window login. Terminal login not yet confirmed with a real account |
+| Linux | Installation tested on Debian (ARM64). Login and sync not yet confirmed |
+| Windows | Not tested |
 
-`session.json` enthält deine Anmeldung. Wer sie hat, kann ILIAS in deinem Namen
-benutzen, solange die Sitzung gilt. Gib sie nicht weiter. Sie ist nur für dein
-Benutzerkonto lesbar und steht wie die Downloads in `.gitignore`. Gespeichert werden
-nur die Cookies von ILIAS, nicht die des SSO-Anbieters und nie dein Passwort.
+## Security
 
-## Deinstallieren
+- `session.json` contains your login session. Anyone who has this file can use ILIAS
+  in your name until the session expires, so do not share it.
+- On macOS and Linux, the file is readable only by your user account. It contains the
+  ILIAS cookies only, not those of your single sign-on provider.
+- Your password is never stored.
+- `session.json`, `state.json` and the default download directory are excluded from
+  Git. `config.toml` is not.
 
-1. Sichere `downloads/`, falls du die Dateien behalten willst.
-2. Lösche den Projektordner. Darin liegen Programm, Python, Browser, Caches und
-   deine Anmeldung (`session.json`). Auf dem Server läuft die Sitzung danach von
-   selbst ab. Ein Abmelden in deinem normalen Browser beendet sie nicht.
+## Uninstalling
 
-Unter **macOS** legt das sichtbare Login-Fenster außerdem kleine Dateien außerhalb
-des Projektordners an. Das lässt sich nicht verhindern. Andere Programme, die
-„Chrome for Testing“ benutzen, teilen sich diese Dateien. Wenn das bei dir nicht
-der Fall ist, kannst du sie löschen:
+1. Back up `downloads/` if you want to keep the files.
+2. Delete the project directory. It contains the program, Python, the browser, all
+   caches and your saved session. The session on the ILIAS server expires on its own.
+   Logging out in your regular browser does not end it.
+
+On **macOS**, the login window also creates a few small files outside the project
+directory. This cannot be prevented. They are shared with any other software that
+uses "Chrome for Testing". If you do not use such software, you can remove them:
 
 ```bash
 rm -r ~/Library/"Application Support"/Google/"Chrome for Testing"
@@ -175,5 +203,5 @@ rm ~/Library/Preferences/com.google.chrome.for.testing.plist
 rm -r "$(getconf DARWIN_USER_CACHE_DIR)"com.google.chrome.for.testing*
 ```
 
-Unter Windows und Linux ist noch nicht geprüft, ob Chromium dort Spuren außerhalb
-des Projektordners hinterlässt.
+It has not been verified whether Chromium leaves files outside the project directory
+on Windows or Linux.

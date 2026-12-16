@@ -13,16 +13,16 @@ CONTAINER_TYPES = {"fold", "grp", "sess"}
 MAX_DEPTH = 25
 
 TYPE_NAMES = {
-    "file": "Datei", "fold": "Ordner", "grp": "Gruppe", "crs": "Kurs", "sess": "Sitzung",
-    "webr": "Weblink", "frm": "Forum", "blog": "Blog", "exc": "Übung", "tst": "Test",
-    "svy": "Umfrage", "wiki": "Wiki", "lm": "Lernmodul", "htlm": "HTML-Lernmodul",
-    "sahs": "SCORM-Lernmodul", "glo": "Glossar", "mcst": "Mediacast", "mep": "Medienpool",
-    "book": "Buchungspool", "dcl": "Datensammlung", "poll": "Umfrage (Poll)", "chtr": "Chat",
-    "lti": "LTI", "cmix": "xAPI/cmi5", "copa": "Inhaltsseite", "itgr": "Objektblock",
-    "iass": "Individuelle Leistungsbewertung", "prg": "Studienprogramm", "crsr": "Kursverweis",
-    "grpr": "Gruppenverweis", "catr": "Kategorieverweis", "lso": "Lernsequenz",
-    "bibl": "Literaturliste", "prtt": "Portfoliovorlage", "feed": "Externer Feed",
-    "xvmp": "ViMP-Video (Plugin)", "lres": "Plugin „lres“", "xcls": "Cloud-Ordner",
+    "file": "File", "fold": "Folder", "grp": "Group", "crs": "Course", "sess": "Session",
+    "webr": "Web link", "frm": "Forum", "blog": "Blog", "exc": "Exercise", "tst": "Test",
+    "svy": "Survey", "wiki": "Wiki", "lm": "Learning module", "htlm": "HTML learning module",
+    "sahs": "SCORM learning module", "glo": "Glossary", "mcst": "Mediacast", "mep": "Media pool",
+    "book": "Booking pool", "dcl": "Data collection", "poll": "Poll", "chtr": "Chat",
+    "lti": "LTI", "cmix": "xAPI/cmi5", "copa": "Content page", "itgr": "Item group",
+    "iass": "Individual assessment", "prg": "Study programme", "crsr": "Course link",
+    "grpr": "Group link", "catr": "Category link", "lso": "Learning sequence",
+    "bibl": "Bibliography", "prtt": "Portfolio template", "feed": "External feed",
+    "xvmp": "ViMP video (plugin)", "lres": "Plugin \"lres\"", "xcls": "Cloud folder",
 }
 
 
@@ -90,7 +90,7 @@ def crawl_cloud(il, ref_id: int, dirs: list[str], res: CourseResult, names: _Nam
         res.pages_visited += 1
         root = parse_cloud_start(html)
     except PageError as e:
-        res.errors.append(f"Ordner nicht lesbar: „{root_where}“ ({e})")
+        res.errors.append(f"Cannot read folder '{root_where}' ({e})")
         return
     visited = {root.path}
     stack = [(root, dirs)]
@@ -104,10 +104,10 @@ def crawl_cloud(il, ref_id: int, dirs: list[str], res: CourseResult, names: _Nam
             _, text = il.get_html(folder.list_url + sep + urlencode({"id": folder.id, "path": folder.path}))
             subs, files, locked = parse_cloud_block(text, folder, ref_id, il.base)
         except PageError as e:
-            res.errors.append(f"Ordner nicht lesbar: „{where}“ ({e})")
+            res.errors.append(f"Cannot read folder '{where}' ({e})")
             continue
         res.pages_visited += 1
-        res.warnings += [f"In ILIAS gesperrt: „{where}/{t}“" for t in locked]
+        res.warnings += [f"Locked in ILIAS: '{where}/{t}'" for t in locked]
         for it in files:
             name = names.take(here, file_name(it.title, ""), it.ref_id, True)
             res.files.append(PlannedFile(it, list(here), name, download_href(it)))
@@ -150,13 +150,13 @@ def crawl_course(il, entry: CourseEntry, folder: str, progress=None) -> CourseRe
         try:
             _, html = il.get_html(href)
         except PageError as e:
-            res.errors.append(f"Ordner nicht lesbar: „{where}“ ({e})")
+            res.errors.append(f"Cannot read folder '{where}' ({e})")
             html = ""
         res.pages_visited += 1
         page = parse_container(html, il.base)
         if page.unknown_layout:
-            res.errors.append(f"Unbekannte Darstellung (z. B. Kacheln), Inhalt nicht gelesen: „{where}“")
-        res.warnings += [f"In ILIAS gesperrt: „{where}/{t}“" for t in page.locked]
+            res.errors.append(f"Unknown layout (e.g. tiles), contents not read: '{where}'")
+        res.warnings += [f"Locked in ILIAS: '{where}/{t}'" for t in page.locked]
         page_links.extend(page.page_links)
         sub: list[tuple[str, list[str], int]] = []
         for it in page.items:
@@ -167,7 +167,7 @@ def crawl_course(il, entry: CourseEntry, folder: str, progress=None) -> CourseRe
                 if it.ref_id in visited:
                     continue
                 if depth + 1 > MAX_DEPTH:
-                    res.errors.append(f"Maximale Tiefe erreicht: „{where}/{it.title}“")
+                    res.errors.append(f"Maximum depth reached: '{where}/{it.title}'")
                     continue
                 sub.append(add_folder(it.obj_type, it.ref_id, it.title, dirs, depth + 1))
             elif it.obj_type == "xcls":
@@ -181,13 +181,13 @@ def crawl_course(il, entry: CourseEntry, folder: str, progress=None) -> CourseRe
 
         if stack:
             continue
-        # Baum fertig: was nur im Seitentext verlinkt ist, kommt nach "Verlinkt".
+        # Baum fertig: was nur im Seitentext verlinkt ist, kommt nach "Linked".
         # Nur Dateien und Ordner; fremde Kurse und Gruppen werden nicht geöffnet.
         links, page_links = page_links, []
         for typ, ref_id, text in links:
             if typ == "file" and ref_id not in seen_files:
-                add_file(Item(ref_id=ref_id, obj_type="file", title=text or f"Datei {ref_id}",
-                              href=f"goto.php?target=file_{ref_id}"), ["Verlinkt"])
+                add_file(Item(ref_id=ref_id, obj_type="file", title=text or f"File {ref_id}",
+                              href=f"goto.php?target=file_{ref_id}"), ["Linked"])
             elif typ == "fold" and ref_id not in visited and depth < MAX_DEPTH:
-                stack.append(add_folder(typ, ref_id, text or f"Ordner {ref_id}", ["Verlinkt"], depth + 1))
+                stack.append(add_folder(typ, ref_id, text or f"Folder {ref_id}", ["Linked"], depth + 1))
     return res

@@ -76,7 +76,7 @@ class TestFindBase(unittest.TestCase):
             self.assertEqual(find_base(host + real), host + real)
 
     def test_not_found(self):
-        with self.assertRaisesRegex(SessionError, "kein ILIAS gefunden"):
+        with self.assertRaisesRegex(SessionError, "No ILIAS installation found"):
             find_base(self.serve("", "/anders"))
 
 

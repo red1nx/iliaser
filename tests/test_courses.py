@@ -62,19 +62,34 @@ class TestConfig(unittest.TestCase):
     def test_file_types(self):
         import os, tempfile
         from iliaser.config import ConfigError, load_config
-        def cfg(line):
+        def cfg(line, section="[general]\n"):
             with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
                 p = Path(d) / "c.toml"
-                p.write_text("[allgemein]\n" + line, "utf-8")
+                p.write_text(section + line, "utf-8")
                 return load_config(p)
-        cases = {"": "pdf", 'dateitypen = ["PDF", ".zip"]': "pdf zip", 'dateitypen = ["alle"]': "pdf zip docx",
-                 'dateitypen = ["pdf", "video"]': "pdf mp4 mkv", 'dateitypen = ["mp4"]': "mp4",
-                 'dateitypen = ["alle", "video"]': "pdf zip docx mp4 mkv", "dateitypen = []": ""}
+        cases = {"": "pdf", 'file_types = ["PDF", ".zip"]': "pdf zip", 'file_types = ["all"]': "pdf zip docx",
+                 'file_types = ["pdf", "video"]': "pdf mp4 mkv", 'file_types = ["mp4"]': "mp4",
+                 'file_types = ["all", "video"]': "pdf zip docx mp4 mkv", "file_types = []": ""}
         for line, want in cases.items():
             c = cfg(line)
             self.assertEqual([e for e in ("pdf", "zip", "docx", "mp4", "mkv") if c.allows_type(e)], want.split(), line)
         with self.assertRaises(ConfigError):
-            cfg('dateitypen = "pdf"')
+            cfg('file_types = "pdf"')
+
+    def test_old_german_names_still_work(self):
+        import os, tempfile
+        from iliaser.config import TEMPLATE, Config, load_config
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            p = Path(d) / "c.toml"
+            old = ('[allgemein]\nziel = "x"\npause_sekunden = 2\ndateitypen = ["alle"]\nausschliessen = [5]\n'
+                   '[kursnamen]\n7 = "Mathe"\n')
+            p.write_text(old, "utf-8")
+            self.assertEqual(load_config(p), Config("x", 2.0, frozenset({"all"}), [5], {7: "Mathe"}))
+            p.write_text(old + '[general]\ntarget = "y"\n[course_names]\n7 = "Maths"\n', "utf-8")
+            c = load_config(p)
+            self.assertEqual((c.target, c.delay_s, c.course_names), ("y", 2.0, {7: "Maths"}))
+            p.write_text(TEMPLATE, "utf-8")
+            self.assertEqual(load_config(p), Config())
 
     def test_exclude(self):
         c = Config(exclude=[1001, "Beispielgruppe", "1003"])

@@ -30,7 +30,7 @@ def normalize_base_url(url: str) -> str:
         url = "https://" + url
     parts = urlsplit(url)
     if parts.scheme not in ("https", "http"):
-        raise ValueError(f"Ungültige URL: {url}")
+        raise ValueError(f"Invalid URL: {url}")
     segments = [s for s in parts.path.split("/") if s]
     kept = []
     for seg in segments:
@@ -81,7 +81,7 @@ def clean_cookie_input(raw: str, name: str = "PHPSESSID") -> str:
             break
     v = v.strip().strip('"').strip("'").strip()
     if not (16 <= len(v) <= 256) or not set(v) <= _COOKIE_CHARS:
-        raise ValueError("Das sieht nicht wie ein gültiger Sitzungswert aus.")
+        raise ValueError("This does not look like a valid session value.")
     return v
 
 
@@ -120,7 +120,7 @@ class Session:
     @classmethod
     def load(cls, path: Path = SESSION_FILE) -> "Session":
         if not path.exists():
-            raise SessionError("Keine Sitzung gefunden. Bitte zuerst: ./run.sh login <ilias-url>")
+            raise SessionError("No session found. Please log in first: ./run.sh login <ilias-url>")
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             return cls(
@@ -131,4 +131,4 @@ class Session:
                 saved_at=data.get("saved_at", 0.0),
             )
         except (ValueError, KeyError) as e:
-            raise SessionError("session.json ist beschädigt. Bitte neu einloggen.") from e
+            raise SessionError("session.json is damaged. Please log in again.") from e

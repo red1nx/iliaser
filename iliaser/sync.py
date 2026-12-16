@@ -18,7 +18,7 @@ from .safety import UnsafeRequest
 STATE_FILE = Path("state.json")
 NO_FINGERPRINT = "||"      # Datei ohne Metadaten (nur im Seitentext verlinkt)
 
-NEW, CHANGED, SAME, MISSING = "neu", "geändert", "unverändert", "fehlt lokal"
+NEW, CHANGED, SAME, MISSING = "new", "changed", "unchanged", "missing locally"
 
 
 def course_parts(res: CourseResult) -> list[str]:
@@ -45,7 +45,7 @@ def status(pf: PlannedFile, state: State, target: Path) -> str:
 def file_type(pf: PlannedFile) -> str:
     """Endung laut ILIAS, sonst aus dem Namen; '' wenn erst der Download sie verrät."""
     # Cloud-Dateien (mit eigenem Schlüssel) tragen immer ihren echten Dateinamen.
-    return pf.item.ext or extension(pf.name) or ("ohne Endung" if pf.item.key else "")
+    return pf.item.ext or extension(pf.name) or ("no extension" if pf.item.key else "")
 
 
 def load_file(il, state: State, target: Path, res: CourseResult, pf: PlannedFile, st: str,
@@ -100,7 +100,7 @@ def select_courses(il, cfg: Config, only: list[int] | None):
     if only:
         missing = set(only) - {e.ref_id for e in entries}
         for m in sorted(missing):
-            print(f"Hinweis: ref_id {m} ist nicht auf deinem Dashboard.")
+            print(f"Note: ref_id {m} is not on your dashboard.")
     return chosen, skipped
 
 
@@ -110,7 +110,7 @@ def run(il, cfg: Config, target: Path, dry_run: bool, only: list[int] | None,
     state = State(STATE_FILE, target)
     chosen, skipped = select_courses(il, cfg, only)
     if not chosen:
-        print("Keine Einträge auf dem Dashboard gefunden oder ausgewählt.")
+        print("No dashboard entries found or selected.")
         return 0
     totals = Counter()
     total_bytes = 0.0
@@ -130,10 +130,10 @@ def run(il, cfg: Config, target: Path, dry_run: bool, only: list[int] | None,
         used_folders.add(key)
         print(f"\n[{i}/{len(chosen)}] {entry.group + ' / ' if entry.group else ''}{folder}")
         if entry.obj_type not in CONTAINER_TYPES | {"crs"}:
-            print(f"   ({type_name(entry.obj_type)}: nicht unterstützt)")
+            print(f"   ({type_name(entry.obj_type)}: not supported)")
             all_unsupported.append((folder, Unsupported(entry.obj_type, entry.title, "Dashboard")))
             continue
-        prog = (lambda p: print(f"\r\033[K   … {p}"[:150], end="", flush=True)) if tty else None
+        prog = (lambda p: print(f"\r\033[K   ... {p}"[:150], end="", flush=True)) if tty else None
         res = crawl_course(il, entry, folder, progress=prog)
         if tty:
             print("\r\033[K", end="")
@@ -161,55 +161,55 @@ def run(il, cfg: Config, target: Path, dry_run: bool, only: list[int] | None,
             except TypeNotAllowed as e:
                 totals[st] -= 1
                 skipped_types[str(e)] += 1
-                print(f"       übersprungen (Typ: {e})")
+                print(f"       skipped (type: {e})")
                 continue
             except (DownloadError, UnsafeRequest, PathEscapeError, OSError, HTTPException) as e:
                 errors.append(f"{res.folder}/{rel}: {e}")
-                print(f"       FEHLER: {e}")
+                print(f"       ERROR: {e}")
                 continue
             loaded += 1
             loaded_bytes += size
             if not saved.endswith("/" + pf.name):
-                print(f"       gespeichert als {saved.rsplit('/', 1)[-1]}")
+                print(f"       saved as {saved.rsplit('/', 1)[-1]}")
         if not res.files:
-            print("   (keine Dateien gefunden)")
+            print("   (no files found)")
         all_unsupported += [(res.folder, u) for u in res.unsupported]
         all_warnings += res.warnings
         errors += res.errors
         rest = len(res.files) - wanted
-        print(f"   {wanted} Dateien{f' ({rest} andere Typen übersprungen)' if rest else ''}, {res.pages_visited} Seiten besucht")
+        print(f"   Files: {wanted}{f' ({rest} of other types skipped)' if rest else ''}, pages visited: {res.pages_visited}")
 
     print("\n" + "=" * 60)
-    print(("Dry-Run – es wurde nichts geladen. " if dry_run else "")
-          + f"Dateien: {sum(totals.values())} "
-          f"(neu {totals[NEW]}, geändert {totals[CHANGED]}, fehlt lokal {totals[MISSING]}, "
-          f"unverändert {totals[SAME]})")
+    print(("Dry run, nothing was downloaded. " if dry_run else "")
+          + f"Files: {sum(totals.values())} "
+          f"(new: {totals[NEW]}, changed: {totals[CHANGED]}, missing locally: {totals[MISSING]}, "
+          f"unchanged: {totals[SAME]})")
     if dry_run and total_bytes:
-        print(f"Zu laden: ca. {human(total_bytes)}")
+        print(f"To download: about {human(total_bytes)}")
     if not dry_run:
-        print(f"Geladen: {loaded} Dateien, {human(loaded_bytes)}")
-    print(f"Ziel: {target}")
-    print(f"Dateitypen: {', '.join(sorted(cfg.file_types))} (config.toml: dateitypen)")
+        print(f"Downloaded: {loaded} ({human(loaded_bytes)})")
+    print(f"Target: {target}")
+    print(f"File types: {', '.join(sorted(cfg.file_types))} (config.toml: file_types)")
     if skipped_types:
-        print(f"Wegen Dateityp übersprungen: {sum(skipped_types.values())} Dateien, ca. {human(skipped_bytes)}: "
+        print(f"Skipped by file type: {sum(skipped_types.values())} (about {human(skipped_bytes)}): "
               + ", ".join(f"{n}× {t}" for t, n in skipped_types.most_common()))
     if skipped:
-        print(f"Ausgeschlossen (config.toml): {', '.join(e.title for e in skipped)}")
+        print(f"Excluded (config.toml): {', '.join(e.title for e in skipped)}")
     if all_warnings:
-        print("\nWarnungen:")
+        print("\nWarnings:")
         for w in all_warnings:
             print(f"  - {w}")
     if all_unsupported:
-        print("\nNicht unterstützte Objekte (werden nicht geladen):")
+        print("\nUnsupported objects (not downloaded):")
         counts = Counter(type_name(u.obj_type) for _, u in all_unsupported)
         print("  " + ", ".join(f"{n}× {t}" for t, n in counts.most_common()))
         if details:
             for course, u in all_unsupported:
                 print(f"  - {type_name(u.obj_type):<14} {u.where}/{u.title}")
         else:
-            print("  (Einzelliste mit --details)")
+            print("  (use --details for the full list)")
     if errors:
-        print(f"\nUNVOLLSTÄNDIG – {len(errors)} Fehler (beim nächsten sync wird es erneut versucht):")
+        print(f"\nINCOMPLETE, errors: {len(errors)} (the next sync will try again):")
         for e in errors:
             print(f"  - {e}")
         return 1

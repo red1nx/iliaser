@@ -143,16 +143,16 @@ def _fetch_once(il, href: str, directory: Path, name: str, ref_id: int, shown_si
     part = directory / f".iliaser-{ref_id}.part"
     with il.open_download(href) as resp:
         if not is_attachment(resp.headers):
-            raise DownloadError("ILIAS hat keine Datei geliefert (evtl. fehlt die Berechtigung)")
+            raise DownloadError("ILIAS did not return a file (you may lack permission)")
         original = filename_from_headers(resp.headers)
         if allows_type and not allows_type(extension(original)):
-            raise TypeNotAllowed(extension(original) or "ohne Endung")
+            raise TypeNotAllowed(extension(original) or "no extension")
         directory.mkdir(parents=True, exist_ok=True)
         name = add_extension(name, original)
         expected = resp.headers.get("Content-Length")
         size = 0
         if part.is_symlink():
-            raise DownloadError(f"{part.name} ist ein Symlink")
+            raise DownloadError(f"{part.name} is a symbolic link")
         with open(part, "wb") as f:
             while chunk := resp.read(CHUNK):
                 f.write(chunk)
@@ -160,11 +160,11 @@ def _fetch_once(il, href: str, directory: Path, name: str, ref_id: int, shown_si
             f.flush()
             os.fsync(f.fileno())
     if expected and expected.isdigit() and int(expected) != size:
-        raise IncompleteDownload(f"unvollständig ({size} von {expected} Bytes)")
+        raise IncompleteDownload(f"incomplete ({size} of {expected} bytes)")
     if not expected and size < shown_size * 0.98:
         # Cloud-Dateien kommen ohne Content-Length: mit der angezeigten Größe vergleichen.
         # (Die ist gerundet und rechnet mit 1000 statt 1024, also eine Untergrenze.)
-        raise IncompleteDownload(f"unvollständig ({size} Bytes, angezeigt sind ca. {shown_size:.0f})")
+        raise IncompleteDownload(f"incomplete ({size} bytes, ILIAS shows about {shown_size:.0f})")
     return publish(part, directory, name), size
 
 
@@ -185,8 +185,8 @@ class State:
                 if data["format"] != 2 or not isinstance(data["targets"], dict):
                     raise ValueError
             except (ValueError, KeyError, TypeError) as e:
-                raise StateError(f"{path} ist beschädigt oder hat ein unbekanntes Format. "
-                                 "Bitte umbenennen und neu starten.") from e
+                raise StateError(f"{path} is damaged or has an unknown format. "
+                                 "Rename it and try again.") from e
             self.data = data
         self.files: dict = self.data["targets"].setdefault(str(target), {})
 

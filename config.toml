@@ -1,23 +1,30 @@
-# iliaser – Einstellungen
-# Diese Datei gehört dir: iliaser legt sie nur an, wenn sie fehlt, und
-# überschreibt sie nie. Die ref_id eines Kurses zeigt ./run.sh courses.
+# iliaser configuration
+#
+# iliaser creates this file if it is missing and never overwrites it.
+# Any setting you leave out falls back to the default shown here.
 
-[allgemein]
-# Zielordner für sync (relativ zum Projektordner oder absolut)
-ziel = "downloads"
-# Pause zwischen zwei Anfragen an ILIAS in Sekunden
-pause_sekunden = 1.0
+[general]
 
-# Kurse/Gruppen, die nie geladen werden: ref_id oder exakter Titel
-ausschliessen = [
+# Download directory: absolute, or relative to the project directory.
+target = "downloads"
+
+# Minimum delay between two requests to ILIAS, in seconds.
+request_delay = 1.0
+
+# File types to download.
+#   "pdf", "docx", "zip", ...   individual file extensions
+#   "all"                       every file type except video
+#   "video"                     video files (never included unless listed)
+# To download everything, use ["all", "video"].
+file_types = ["pdf"]
+
+# Courses and groups to skip, by ref_id or exact title.
+# Run "./run.sh courses" to look up a ref_id.
+exclude = [
   # 123456,
-  # "Titel eines Kurses",
+  # "Course title",
 ]
 
-# Eigene Ordnernamen für Kurse:  ref_id = "Ordnername"
-[kursnamen]
-# 123456 = "Mathe 1"
-
-# Semester festlegen, wenn es nicht (richtig) erkannt wird:  ref_id = "Semester"
-[semester]
-# 123456 = "WiSe 2026-27"
+# Custom folder names: ref_id = "Folder name"
+[course_names]
+# 123456 = "Mathematics 1"

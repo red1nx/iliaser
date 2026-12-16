@@ -151,8 +151,8 @@ class TestTerminalLogin(unittest.TestCase):
         self.check_session(self.login(ui), ui)
         log = "\n".join(ui.log)
         self.assertIn("Passwort falsch", log)
-        self.assertEqual(log.count("die Zahl 47"), 1)
-        self.assertIn("[127.0.0.1] Passwort", log)
+        self.assertEqual(log.count("the number 47"), 1)
+        self.assertIn("[127.0.0.1] Password", log)
         self.assertNotIn("/idp/yes", [p for p, _ in Handler.posts])        # „Angemeldet bleiben“ abgelehnt
         self.assertEqual(ui.answers, [])
 
@@ -165,16 +165,16 @@ class TestTerminalLogin(unittest.TestCase):
         ui = FakeUI("9", "2", "max", "falsch", "max", "geheim")
         self.check_session(self.login(ui), ui)
         self.assertIn("Falsche Daten", "\n".join(ui.log))
-        self.assertEqual("\n".join(ui.log).count("Anmeldeweg"), 1)
+        self.assertEqual("\n".join(ui.log).count("Login method"), 1)
 
     def test_stops_after_three_wrong_passwords(self):
         Handler.login_body = LOCAL_FORM
-        with self.assertRaisesRegex(SessionError, "3 Versuchen"):
+        with self.assertRaisesRegex(SessionError, "3 attempts"):
             self.login(FakeUI(*["max", "falsch"] * 5))
         self.assertEqual(len(Handler.posts), 3)
 
     def test_never_accepts_terms_or_captcha(self):
-        for second, message in (("terms", "nicht bedienen"), ("captcha", "Captcha")):
+        for second, message in (("terms", "not supported"), ("captcha", "captcha")):
             Handler.second, Handler.posts = second, []
             ui = FakeUI("1", "a@b.de", "geheim")
             with self.assertRaisesRegex(SessionError, message):

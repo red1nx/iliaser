@@ -1,11 +1,11 @@
 #!/bin/sh
-# iliaser – Startskript. Hält alles im Projektordner.
-#   ./run.sh setup              uv, Python, Abhängigkeiten, Chromium installieren
-#   ./run.sh login <ilias-url>  im Browserfenster einloggen (ohne Desktop: --terminal)
-#   ./run.sh check              prüfen, ob die Sitzung noch gilt
-#   ./run.sh courses            Einträge des Dashboards auflisten
-#   ./run.sh sync [--dry-run] [--target PFAD]
-#   ./run.sh test               Parser-Tests
+# iliaser - launcher script. Keeps everything inside the project directory.
+#   ./run.sh setup              install uv, Python, dependencies and Chromium
+#   ./run.sh login <ilias-url>  log in through a browser window (no desktop: --terminal)
+#   ./run.sh check              check whether the session is still valid
+#   ./run.sh courses            list the dashboard entries
+#   ./run.sh sync               download new and changed files (preview: --dry-run)
+#   ./run.sh test               run the test suite
 set -eu
 
 P="$(cd "$(dirname "$0")" && pwd)"
@@ -38,7 +38,7 @@ UV="$P/.tools/bin/uv"
 
 install_uv() {
   if [ ! -x "$UV" ]; then
-    echo ">> Installiere uv nach .tools/bin"
+    echo ">> Installing uv to .tools/bin"
     installer="$TMPDIR/uv-install.sh"
     curl -LsSf https://astral.sh/uv/install.sh -o "$installer"
     sh "$installer"
@@ -53,7 +53,7 @@ case "$cmd" in
     "$UV" python install
     "$UV" sync
     "$UV" run playwright install chromium
-    echo ">> Setup fertig."
+    echo ">> Setup complete."
     ;;
   test)
     shift
@@ -68,7 +68,7 @@ case "$cmd" in
     ;;
   *)
     if [ ! -x "$UV" ]; then
-      echo "uv fehlt – bitte zuerst ./run.sh setup ausführen." >&2
+      echo "uv is missing. Please run ./run.sh setup first." >&2
       exit 1
     fi
     exec "$UV" run python -m iliaser "$@"

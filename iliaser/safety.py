@@ -30,11 +30,11 @@ class UnsafeRequest(Exception):
 
 def check_url(url: str, base_url: str) -> None:
     if not same_site(url, base_url):
-        raise UnsafeRequest(f"Fremde Adresse abgelehnt: {url}")
+        raise UnsafeRequest(f"Refused foreign address: {url}")
     q = parse_qs(urlsplit(url).query, keep_blank_values=True)
     allowed = ALLOWED_CMDS
     if [c.lower() for c in q.get("cmdClass", [])] == ["ilobjcloudstoragegui"]:
         allowed = ALLOWED_CMDS | CLOUD_CMDS
     for value in q.get("cmd", []) + q.get("fallbackCmd", []):
         if value.lower() not in allowed:
-            raise UnsafeRequest(f"Befehl '{value}' ist nicht als nur-lesend freigegeben: {url}")
+            raise UnsafeRequest(f"Command '{value}' is not on the read-only allowlist: {url}")

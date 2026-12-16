@@ -45,7 +45,7 @@ def sanitize_component(name: str, fallback: str = "_") -> str:
 
 def file_name(title: str, ext: str) -> str:
     """Titel + Endung (falls der Titel sie nicht schon trägt)."""
-    t = (title or "").strip().strip(".") or "datei"
+    t = (title or "").strip().strip(".") or "file"
     e = (ext or "").strip().lstrip(".")
     if e and not t.lower().endswith("." + e.lower()):
         t = f"{t}.{e}"
@@ -68,5 +68,5 @@ def safe_join(base: Path, *components: str) -> Path:
         p = p / sanitize_component(c)
     res = p.resolve()
     if os.path.commonpath([str(base_res), str(res)]) != str(base_res) or res == base_res:
-        raise PathEscapeError(f"Pfad außerhalb des Zielordners: {res}")
+        raise PathEscapeError(f"Path outside the download directory: {res}")
     return res

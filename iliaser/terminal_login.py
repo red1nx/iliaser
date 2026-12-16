@@ -48,8 +48,8 @@ _SNAPSHOT = r"""() => {
     out.kind = 'push'; out.number = ''; return out; }
   if ($('#idDiv_SAASDS_Title, #idDiv_SAASTO_Title, #idA_SAASDS_Resend, #idA_SAASTO_Resend')) {
     const again = $('#idA_SAASDS_Resend, #idA_SAASTO_Resend'), other = $('#signInAnotherWay');
-    if (again) { mark(again, 'opt0'); out.options.push(['opt0', 'Anfrage erneut senden']); }
-    if (other) { mark(other, 'opt1'); out.options.push(['opt1', 'Andere Methode wählen']); }
+    if (again) { mark(again, 'opt0'); out.options.push(['opt0', 'Send the request again']); }
+    if (other) { mark(other, 'opt1'); out.options.push(['opt1', 'Choose another method']); }
     out.kind = 'push_failed'; return out;
   }
   const proofs = [...document.querySelectorAll('#idDiv_SAOTCS_Proofs [data-value]')].filter(vis);
@@ -123,7 +123,7 @@ def secure_host(url: str) -> str:
     parts = urlsplit(url)
     host = parts.hostname or ""
     if parts.scheme != "https" and host not in LOCAL_HOSTS:
-        raise SessionError(f"Die Anmeldeseite von „{clean(host)}“ ist nicht verschlüsselt (kein HTTPS). Abgebrochen.")
+        raise SessionError(f"The login page of {clean(host)} is not encrypted (no HTTPS). Aborted.")
     return clean(host)
 
 
@@ -148,17 +148,17 @@ class _Login:
     def count(self, kind: str) -> None:
         self.tries[kind] = self.tries.get(kind, 0) + 1
         if self.tries[kind] > MAX_TRIES:
-            raise SessionError(f"Nach {MAX_TRIES} Versuchen abgebrochen, damit dein Konto nicht gesperrt wird.")
+            raise SessionError(f"Stopped after {MAX_TRIES} attempts to avoid locking your account.")
 
     def choose(self, title: str, labels: list[str]) -> int:
         self.ui.say(title)
         for i, label in enumerate(labels, 1):
             self.ui.say(f"  {i}) {clean(label, 120)}")
         while True:
-            answer = self.ui.ask("Nummer: ")
+            answer = self.ui.ask("Number: ")
             if answer.isascii() and answer.isdigit() and 1 <= int(answer) <= len(labels):
                 return int(answer) - 1
-            self.ui.say(f"  Bitte eine Zahl von 1 bis {len(labels)} eingeben.")
+            self.ui.say(f"  Please enter a number from 1 to {len(labels)}.")
 
     def nonempty(self, read, prompt: str) -> str:
         while True:
@@ -200,10 +200,10 @@ class _Login:
             if self.way == "sso":
                 return False             # SSO hat zurückgeschickt, nicht im Kreis laufen
             if not self.way:
-                labels = [label or "SSO (zentrale Anmeldung der Hochschule)" for _, label in s["options"]]
+                labels = [label or "SSO (central login of your institution)" for _, label in s["options"]]
                 if kind == "password":
-                    labels.append("ILIAS-Konto (Anmeldename und Passwort)")
-                i = self.choose("Anmeldeweg:", labels) if len(labels) > 1 else 0
+                    labels.append("ILIAS account (username and password)")
+                i = self.choose("Login method:", labels) if len(labels) > 1 else 0
                 if i < len(s["options"]):
                     self.way = "sso"
                     self.click(s, s["options"][i][0])
@@ -215,14 +215,14 @@ class _Login:
             if self.last_number != s["number"]:
                 self.last_number = s["number"]
                 if s["number"]:
-                    self.ui.say(f"Bestätige in deiner Authenticator-App die Zahl {clean(s['number'], 10)} …")
+                    self.ui.say(f"Enter the number {clean(s['number'], 10)} in your authenticator app ...")
                 else:
-                    self.ui.say("Bestätige die Anmeldung in deiner Authenticator-App …")
+                    self.ui.say("Approve the login in your authenticator app ...")
             return True
         if kind in ("push_failed", "methods") and s["options"]:
             self.count(kind)
             self.last_number = None
-            title = "Die Bestätigung hat nicht geklappt:" if kind == "push_failed" else "Zweiter Faktor:"
+            title = "The approval failed:" if kind == "push_failed" else "Second factor:"
             i = self.choose(title, [label for _, label in s["options"]])
             self.click(s, s["options"][i][0])
             return True
@@ -241,33 +241,33 @@ class _Login:
         host = secure_host(s["target"])
         self.count(kind)
         if s["error"]:
-            self.ui.say(f"  Meldung der Seite: {clean(s['error'], 300)}")
+            self.ui.say(f"  Message from the page: {clean(s['error'], 300)}")
         if kind == "code":
-            code = self.nonempty(self.ui.secret, f"[{host}] Einmalcode (bleibt unsichtbar): ")
+            code = self.nonempty(self.ui.secret, f"[{host}] One-time code (hidden): ")
             self.submit(s, {"code": code.strip()}, "code")
             return True
         values = {}
         if kind == "user" or s.get("hasUser"):
-            values["user"] = self.nonempty(self.ui.ask, f"[{host}] Anmeldename oder E-Mail: ")
+            values["user"] = self.nonempty(self.ui.ask, f"[{host}] Username or email: ")
         if kind == "password":
-            values["pass"] = self.nonempty(self.ui.secret, f"[{host}] Passwort (bleibt unsichtbar): ")
+            values["pass"] = self.nonempty(self.ui.secret, f"[{host}] Password (hidden): ")
         self.submit(s, values, "pass" if kind == "password" else "user")
         return True
 
     def give_up(self, s: dict | None) -> SessionError:
         if not s:
-            return SessionError("Die Anmeldeseite antwortet nicht.")
+            return SessionError("The login page is not responding.")
         if s["kind"] == "captcha":
-            reason = "Die Seite verlangt ein Captcha. Das geht nur in einem Browserfenster."
+            reason = "The page requires a captcha, which only works in a browser window."
         else:
-            reason = "Diese Seite kann ich im Terminal nicht bedienen."
+            reason = "This page is not supported in the terminal."
         self.ui.say(f"\n--- {clean(urlsplit(s['url']).hostname or '')}: {clean(s['title'], 120)}")
         self.ui.say(clean(s["text"]))
         if s.get("fields"):
-            self.ui.say(f"(Felder: {clean(', '.join(s['fields']), 200)})")
+            self.ui.say(f"(Fields: {clean(', '.join(s['fields']), 200)})")
         self.ui.say("---")
-        return SessionError(reason + " Alternativen: login ohne --terminal auf einem Rechner mit Desktop "
-                                     "oder login … --cookie")
+        return SessionError(reason + " Alternatives: run login without --terminal on a "
+                                     "computer with a desktop, or use login --cookie.")
 
     def run(self, logged_in, timeout_s: float) -> None:
         end = time.time() + timeout_s
@@ -287,7 +287,7 @@ class _Login:
                 if time.time() - stuck_since > (self.settle_s if s else 60):
                     raise self.give_up(s)
             self.page.wait_for_timeout(500)
-        raise SessionError("Zeitüberschreitung – kein Login erkannt.")
+        raise SessionError("Timed out waiting for the login.")
 
 
 def terminal_login(base_url: str, ui=None, timeout_s: float = 900, settle_s: float = 12) -> Session:
@@ -295,7 +295,7 @@ def terminal_login(base_url: str, ui=None, timeout_s: float = 900, settle_s: flo
 
     if ui is None:
         if not sys.stdin.isatty():
-            raise SessionError("Der Terminal-Login braucht ein echtes Terminal für die Eingabe.")
+            raise SessionError("Terminal login requires an interactive terminal.")
         ui = TerminalUI()
     secure_host(base_url)
     try:
@@ -316,8 +316,8 @@ def terminal_login(base_url: str, ui=None, timeout_s: float = 900, settle_s: flo
             finally:
                 browser.close()
     except EOFError:
-        raise SessionError("Eingabe beendet – Login abgebrochen.") from None
+        raise SessionError("End of input. Login aborted.") from None
     except PWError as e:
         # Nur die erste Zeile: die weiteren können Einzelheiten der Aktion enthalten.
-        raise SessionError(f"Browserfehler beim Login: {clean(str(e).splitlines()[0], 200)}") from None
+        raise SessionError(f"Browser error during login: {clean(str(e).splitlines()[0], 200)}") from None
     return Session(base_url=base_url, storage_state=state, user_agent=ua, client_id=client_id)

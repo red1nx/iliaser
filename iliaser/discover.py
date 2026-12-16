@@ -40,5 +40,5 @@ def find_base(base: str) -> str:
                 return base          # Server mag nur diese Abfrage nicht: Browser versuchen lassen
         except OSError as e:
             reason = reason or f" ({getattr(e, 'reason', e)})"
-    raise SessionError(f"Unter {base} habe ich kein ILIAS gefunden{reason}. Bitte die Adresse aus der "
-                       "Browserzeile nehmen, z. B. https://www.ilias.fh-dortmund.de/ilias")
+    raise SessionError(f"No ILIAS installation found at {base}{reason}. Please copy the address from "
+                       "your browser, e.g. https://www.ilias.fh-dortmund.de/ilias")

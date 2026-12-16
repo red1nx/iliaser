@@ -1,4 +1,4 @@
-# iliaser - Startskript fuer Windows (PowerShell). Haelt alles im Projektordner.
+# iliaser - launcher script for Windows (PowerShell). Keeps everything inside the project directory.
 #   .\run.ps1 setup | login <ilias-url> [--terminal] | check | courses | sync [...] | test
 $ErrorActionPreference = "Stop"
 $P = $PSScriptRoot
@@ -49,11 +49,11 @@ if ($cmd -eq "setup") {
     Invoke-Uv python install
     Invoke-Uv sync
     Invoke-Uv run playwright install chromium
-    Write-Host ">> Setup fertig."
+    Write-Host ">> Setup complete."
     exit 0
 }
 if (-not (Test-Path $uv)) {
-    Write-Host "uv fehlt - bitte zuerst .\run.ps1 setup ausfuehren."
+    Write-Host "uv is missing. Please run .\run.ps1 setup first."
     exit 1
 }
 if ($cmd -eq "test") {

@@ -90,11 +90,11 @@ class TestCrawl(unittest.TestCase):
         res = crawl_course(il, entry, "Kurs")
         self.assertEqual(len(il.requested), 4)                           # jede Seite genau einmal
         paths = sorted("/".join(f.rel_dirs + [f.name]) for f in res.files)
-        self.assertEqual(paths, ["Folie.pdf", "Ordner/Tief.pdf", "Verlinkt/Extra", "folie (11).pdf"])
+        self.assertEqual(paths, ["Folie.pdf", "Linked/Extra", "Ordner/Tief.pdf", "folie (11).pdf"])
         self.assertEqual(sorted(u.obj_type for u in res.unsupported), ["crs", "tst"])
         dirs = {tuple(f.rel_dirs) for f in res.files}
         self.assertIn(("Ordner",), dirs)
-        linked = [f for f in res.files if f.rel_dirs == ["Verlinkt"]][0]
+        linked = [f for f in res.files if f.rel_dirs == ["Linked"]][0]
         self.assertEqual(linked.download_href, "goto.php?target=file_99_download")
 
     def test_complete_or_reported(self):
@@ -111,7 +111,7 @@ class TestCrawl(unittest.TestCase):
         il = FakeIlias(pages)
         res = crawl_course(il, CourseEntry("Kurs", "crs", 1, f"{BASE}/go/crs/1"), "Kurs")
         self.assertEqual(sorted("/".join(f.rel_dirs + [f.name]) for f in res.files),
-                         ["Offen/A.pdf", "Verlinkt/Extra/B.pdf", "Verlinkt/Extra/Tiefer/C.pdf"])
+                         ["Linked/Extra/B.pdf", "Linked/Extra/Tiefer/C.pdf", "Offen/A.pdf"])
         self.assertIn("Verboten", res.errors[0])
         self.assertIn("Noch gesperrt", res.warnings[0])
         self.assertNotIn("goto.php?target=crs_41", il.requested)
@@ -192,7 +192,7 @@ class TestPaths(unittest.TestCase):
     def test_file_name(self):
         self.assertEqual(file_name("Skript", "pdf"), "Skript.pdf")
         self.assertEqual(file_name("skript.PDF", "pdf"), "skript.PDF")
-        self.assertEqual(file_name("", "pdf"), "datei.pdf")
+        self.assertEqual(file_name("", "pdf"), "file.pdf")
         self.assertEqual(with_suffix_tag("Skript.pdf", "2026-10-07"), "Skript (2026-10-07).pdf")
 
     def test_safe_join(self):

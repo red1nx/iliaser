@@ -104,13 +104,13 @@ def interactive_login(base_url: str, timeout_s: int = 900) -> Session:
         page.bring_to_front()
         _activate_browser_window()
 
-        print("Bitte im geöffneten Browserfenster einloggen (Wartezeit max. 15 Minuten) …")
+        print("Please log in using the browser window (timeout: 15 minutes) ...")
         deadline = time.time() + timeout_s
         while time.time() < deadline:
             pages = [pg for pg in ctx.pages if not pg.is_closed()]
             if not pages:
                 browser.close()
-                raise SessionError("Browserfenster wurde geschlossen – Login abgebrochen.")
+                raise SessionError("The browser window was closed. Login aborted.")
             current = pages[-1].url
             # Erst prüfen, wenn der Browser wieder auf ILIAS und nicht auf einer Login-Seite ist.
             if same_site(current, base_url) and not is_login_url(current):
@@ -123,7 +123,7 @@ def interactive_login(base_url: str, timeout_s: int = 900) -> Session:
                 time.sleep(1.5)
         else:
             browser.close()
-            raise SessionError("Zeitüberschreitung – kein Login erkannt.")
+            raise SessionError("Timed out waiting for the login.")
 
         ua = pages[-1].evaluate("navigator.userAgent")
         state = ilias_state(ctx, base_url)
@@ -143,7 +143,7 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if is_login_url(newurl):
-            raise SessionError("Sitzung abgelaufen oder ungültig. Bitte neu einloggen: "
+            raise SessionError("Session expired or invalid. Please log in again: "
                                f"./run.sh login {self.base}")
         safety.check_url(newurl, self.base)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -200,7 +200,7 @@ class Ilias:
         try:
             resp, html = with_retries(load, transient=lambda e: isinstance(e, PWError))
         except PWError as e:
-            raise NetworkError(f"ILIAS ist nicht erreichbar ({str(e).splitlines()[0]})") from e
+            raise NetworkError(f"ILIAS is not reachable ({str(e).splitlines()[0]})") from e
         if not is_logged_in(resp.url, html):
             raise SessionError(self._expired_msg())
         if resp.status >= 400:
@@ -229,11 +229,11 @@ class Ilias:
             resp.close()
             if not is_logged_in(final, html):
                 raise SessionError(self._expired_msg())
-            raise DownloadError("ILIAS zeigt eine Seite statt der Datei (evtl. fehlt die Berechtigung)")
+            raise DownloadError("ILIAS returned a page instead of the file (you may lack permission)")
         return resp
 
     def _expired_msg(self) -> str:
-        return f"Sitzung abgelaufen oder ungültig. Bitte neu einloggen: ./run.sh login {self.base}"
+        return f"Session expired or invalid. Please log in again: ./run.sh login {self.base}"
 
     def check(self) -> bool:
         try:
