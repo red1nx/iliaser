@@ -77,19 +77,30 @@ def _activate_browser_window() -> None:
             pass
 
 
+def goto_login(ctx, page, base_url: str) -> str | None:
+    """Öffnet die Anmeldeseite und gibt den Mandanten (client_id) zurück."""
+    page.goto(base_url + "/")
+    client_id = next((c["value"] for c in ctx.cookies() if c["name"] == "ilClientId"), None)
+    login_url = base_url + "/login.php?cmd=force_login&lang=de"
+    if client_id:
+        login_url += f"&client_id={client_id}"
+    if not is_login_url(page.url):
+        page.goto(login_url)
+    return client_id
+
+
+def ilias_state(ctx, base_url: str) -> dict:
+    """Nur die Cookies, die ILIAS selbst bekommt, nicht die vom SSO-Anbieter."""
+    return {"cookies": ctx.cookies(base_url + "/ilias.php"), "origins": []}
+
+
 def interactive_login(base_url: str, timeout_s: int = 900) -> Session:
     """Öffnet einen sichtbaren Browser. Der Mensch loggt sich selbst ein."""
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=False, args=BROWSER_ARGS + ["--window-size=1100,900"])
         ctx = browser.new_context(no_viewport=True)
         page = ctx.new_page()
-        page.goto(base_url + "/")
-        client_id = next((c["value"] for c in ctx.cookies() if c["name"] == "ilClientId"), None)
-        login_url = base_url + "/login.php?cmd=force_login&lang=de"
-        if client_id:
-            login_url += f"&client_id={client_id}"
-        if not is_login_url(page.url):
-            page.goto(login_url)
+        client_id = goto_login(ctx, page, base_url)
         page.bring_to_front()
         _activate_browser_window()
 
@@ -115,7 +126,7 @@ def interactive_login(base_url: str, timeout_s: int = 900) -> Session:
             raise SessionError("Zeitüberschreitung – kein Login erkannt.")
 
         ua = pages[-1].evaluate("navigator.userAgent")
-        state = ctx.storage_state()
+        state = ilias_state(ctx, base_url)
         browser.close()
     return Session(base_url=base_url, storage_state=state, user_agent=ua, client_id=client_id)
 

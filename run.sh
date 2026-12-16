@@ -1,7 +1,7 @@
 #!/bin/sh
 # iliaser – Startskript. Hält alles im Projektordner.
 #   ./run.sh setup              uv, Python, Abhängigkeiten, Chromium installieren
-#   ./run.sh login <ilias-url>  im sichtbaren Browser einloggen
+#   ./run.sh login <ilias-url>  im Browserfenster einloggen (ohne Desktop: --terminal)
 #   ./run.sh check              prüfen, ob die Sitzung noch gilt
 #   ./run.sh courses            Einträge des Dashboards auflisten
 #   ./run.sh sync [--dry-run] [--target PFAD]

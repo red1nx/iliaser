@@ -30,6 +30,7 @@ nennt sie dann; installieren musst du sie selbst.
 | Befehl | Wirkung |
 |---|---|
 | `./run.sh login <ilias-url>` | Öffnet ein Browserfenster. Du loggst dich ein, der Rest geht automatisch. |
+| `./run.sh login <ilias-url> --terminal` | Login ohne Fenster, zum Beispiel auf einem Server (siehe unten). |
 | `./run.sh check` | Prüft, ob die Sitzung noch gilt. |
 | `./run.sh courses` | Zeigt die Einträge deines Dashboards mit ihrer `ref_id`. |
 | `./run.sh sync --dry-run` | Zeigt, was geladen würde, ohne etwas zu laden. |
@@ -44,6 +45,40 @@ einzeln auflisten).
 
 ILIAS beendet Sitzungen nach einiger Zeit ohne Aktivität. iliaser meldet das und
 bittet um einen neuen Login. Der nächste `sync` macht dann dort weiter.
+
+## Login ohne Fenster
+
+```bash
+./run.sh login <ilias-url> --terminal
+```
+
+Ein unsichtbarer Browser öffnet die Anmeldeseite, und du antwortest im Terminal:
+
+```text
+Anmeldeweg:
+  1) SSO (zentrale Anmeldung der Hochschule)
+  2) ILIAS-Konto (Anmeldename und Passwort)
+Nummer: 1
+[login.microsoftonline.com] Anmeldename oder E-Mail: …
+[login.microsoftonline.com] Passwort (bleibt unsichtbar):
+Bestätige in deiner Authenticator-App die Zahl 47 …
+```
+
+- In eckigen Klammern steht der Server, an den deine Eingabe geht. Prüfe ihn, bevor
+  du das Passwort eingibst.
+- Das Passwort wird nicht gespeichert. Nach drei Fehlversuchen bricht iliaser ab,
+  damit dein Konto nicht gesperrt wird.
+- Als zweiter Faktor gehen die Bestätigung in der Authenticator-App und Einmalcodes.
+  Passkeys, Windows Hello, Sicherheitsschlüssel und Captchas brauchen ein Fenster.
+- Seiten, die iliaser nicht kennt, zeigt es an und bricht dann ab. Nutzungsbedingungen
+  bestätigt es nie für dich.
+- Unter Linux ohne grafische Oberfläche startet dieser Weg auch ohne `--terminal`.
+
+Klappt das an deiner Hochschule nicht, geht `./run.sh login <ilias-url> --cookie`: Du
+loggst dich in einem Browser ein, auch auf einem anderen Gerät, und fügst den
+Sitzungs-Cookie im Terminal ein. Die Anleitung dazu zeigt der Befehl.
+
+Auch ohne Fenster gilt: Läuft die Sitzung ab, musst du dich neu einloggen.
 
 ## Ordnerstruktur
 
@@ -110,7 +145,8 @@ Wegen des Typs übersprungene Dateien zählt `sync` am Ende auf.
 
 `session.json` enthält deine Anmeldung. Wer sie hat, kann ILIAS in deinem Namen
 benutzen, solange die Sitzung gilt. Gib sie nicht weiter. Sie ist nur für dein
-Benutzerkonto lesbar und steht wie die Downloads in `.gitignore`.
+Benutzerkonto lesbar und steht wie die Downloads in `.gitignore`. Gespeichert werden
+nur die Cookies von ILIAS, nicht die des SSO-Anbieters und nie dein Passwort.
 
 ## Deinstallieren
 

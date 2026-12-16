@@ -1,5 +1,5 @@
 # iliaser - Startskript fuer Windows (PowerShell). Haelt alles im Projektordner.
-#   .\run.ps1 setup | login <ilias-url> | check | courses | sync [...] | test
+#   .\run.ps1 setup | login <ilias-url> [--terminal] | check | courses | sync [...] | test
 $ErrorActionPreference = "Stop"
 $P = $PSScriptRoot
 Set-Location $P

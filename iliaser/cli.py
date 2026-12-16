@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -21,6 +22,13 @@ Login eine neue Kennung):
 """
 
 
+def has_desktop() -> bool:
+    """False auf Linux ohne grafische Oberfläche (z. B. Server über SSH)."""
+    if not sys.platform.startswith("linux"):
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
 def login_standard_browser(base: str) -> Session:
     import getpass
     import webbrowser
@@ -33,9 +41,10 @@ def login_standard_browser(base: str) -> Session:
     login_url = base + "/login.php?cmd=force_login&lang=de"
     if info.get("client_id"):
         login_url += f"&client_id={info['client_id']}"
-    print("Öffne die Login-Seite im Standard-Browser …")
-    if not webbrowser.open(login_url):
-        print(f"Bitte diese Adresse selbst öffnen:\n  {login_url}")
+    if has_desktop():
+        print("Öffne die Login-Seite im Standard-Browser …")
+    if not has_desktop() or not webbrowser.open(login_url):
+        print(f"Bitte diese Adresse in einem Browser öffnen, auch auf einem anderen Gerät:\n  {login_url}")
     print("\n1. Logge dich dort wie gewohnt ein.")
     print("2. Kopiere danach den Sitzungs-Cookie.\n")
     print(COOKIE_HELP.format(name=info["session_name"], host=urlsplit(base).hostname))
@@ -61,6 +70,12 @@ def cmd_login(args) -> int:
     print(f"ILIAS: {base}")
     if args.cookie:
         sess = login_standard_browser(base)
+    elif args.terminal or not has_desktop():
+        from .terminal_login import terminal_login
+
+        if not args.terminal:
+            print("Kein Desktop gefunden, Anmeldung im Terminal.")
+        sess = terminal_login(base)
     else:
         from .client import interactive_login
 
@@ -148,11 +163,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="iliaser", description="Dateien aus ILIAS-Kursen laden.")
     sub = p.add_subparsers(dest="command", required=True)
 
-    s = sub.add_parser("login", help="im sichtbaren Browser einloggen")
+    s = sub.add_parser("login", help="einloggen (Browserfenster oder Terminal)")
     s.add_argument("url", help="ILIAS-Adresse, z. B. https://www.ilias.fh-dortmund.de/ilias")
-    s.add_argument("--cookie", action="store_true",
-                   help="Notlösung: im Standard-Browser einloggen und den Sitzungs-Cookie "
-                        "von Hand einfügen")
+    way = s.add_mutually_exclusive_group()
+    way.add_argument("--terminal", action="store_true",
+                     help="ohne Fenster: Anmeldedaten und zweiten Faktor im Terminal eingeben")
+    way.add_argument("--cookie", action="store_true",
+                     help="Notlösung: in einem anderen Browser einloggen und den Sitzungs-Cookie "
+                          "von Hand einfügen")
     s.set_defaults(func=cmd_login)
 
     s = sub.add_parser("check", help="prüfen, ob die Sitzung noch gültig ist")
