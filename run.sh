@@ -2,7 +2,8 @@
 # iliaser – Startskript. Hält alles im Projektordner.
 #   ./run.sh setup              uv, Python, Abhängigkeiten, Chromium installieren
 #   ./run.sh login <ilias-url>  im sichtbaren Browser einloggen
-#   ./run.sh courses            Kurse auflisten
+#   ./run.sh check              prüfen, ob die Sitzung noch gilt
+#   ./run.sh courses            Einträge des Dashboards auflisten
 #   ./run.sh sync [--dry-run] [--target PFAD]
 #   ./run.sh test               Parser-Tests
 set -eu
@@ -63,7 +64,7 @@ case "$cmd" in
     exec "$UV" run python "$@"
     ;;
   help|-h|--help)
-    sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     if [ ! -x "$UV" ]; then

@@ -114,10 +114,10 @@ Benutzerkonto lesbar und steht wie die Downloads in `.gitignore`.
 
 ## Deinstallieren
 
-1. Melde dich in ILIAS ab, wenn die gespeicherte Sitzung sofort enden soll, oder
-   warte, bis sie abläuft.
-2. Sichere `downloads/`, falls du die Dateien behalten willst.
-3. Lösche den Projektordner. Darin liegen Programm, Python, Browser und Caches.
+1. Sichere `downloads/`, falls du die Dateien behalten willst.
+2. Lösche den Projektordner. Darin liegen Programm, Python, Browser, Caches und
+   deine Anmeldung (`session.json`). Auf dem Server läuft die Sitzung danach von
+   selbst ab. Ein Abmelden in deinem normalen Browser beendet sie nicht.
 
 Unter **macOS** legt das sichtbare Login-Fenster außerdem kleine Dateien außerhalb
 des Projektordners an. Das lässt sich nicht verhindern. Andere Programme, die
