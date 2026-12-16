@@ -1,9 +1,12 @@
 import os
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from iliaser.session import Session, is_logged_in, is_login_url, normalize_base_url, same_site
+from iliaser.discover import find_base
+from iliaser.session import Session, SessionError, is_logged_in, is_login_url, normalize_base_url, same_site
 from iliaser import safety
 
 # Anonymisierter Ausschnitt der Metaleiste im öffentlichen Bereich (Gast).
@@ -38,6 +41,43 @@ class TestUrls(unittest.TestCase):
         base = "https://ilias.example.org/ilias"
         self.assertTrue(same_site(base + "/ilias.php", base))
         self.assertFalse(same_site("https://evil.example.com/ilias/ilias.php", base))
+
+
+class TestFindBase(unittest.TestCase):
+    """Server mit ILIAS unter /ilias bzw. /lms (Startseite leitet weiter)."""
+
+    def serve(self, redirect, real):
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                path = self.path.split("?")[0]
+                if path == "/" and redirect:
+                    self.send_response(301)
+                    self.send_header("Location", redirect)
+                    self.end_headers()
+                elif path.startswith(real + "/"):
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"powered by ILIAS")
+                else:
+                    self.send_error(404)
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def test_find(self):
+        for redirect, real in (("/lms/login.php", "/lms"), ("/lms/go/root/1", "/lms"), ("", "/ilias")):
+            host = self.serve(redirect, real)
+            self.assertEqual(find_base(host), host + real)
+            self.assertEqual(find_base(host + real), host + real)
+
+    def test_not_found(self):
+        with self.assertRaisesRegex(SessionError, "kein ILIAS gefunden"):
+            find_base(self.serve("", "/anders"))
 
 
 class TestSafety(unittest.TestCase):

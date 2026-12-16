@@ -46,6 +46,9 @@ einzeln auflisten).
 ILIAS beendet Sitzungen nach einiger Zeit ohne Aktivität. iliaser meldet das und
 bittet um einen neuen Login. Der nächste `sync` macht dann dort weiter.
 
+Als `<ilias-url>` reicht die Adresse deiner Hochschule, zum Beispiel
+`www.ilias.fh-dortmund.de`. Beim nächsten Mal genügt `./run.sh login`.
+
 ## Login ohne Fenster
 
 ```bash

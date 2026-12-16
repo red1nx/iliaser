@@ -66,7 +66,17 @@ def login_standard_browser(base: str) -> Session:
 
 
 def cmd_login(args) -> int:
-    base = normalize_base_url(args.url)
+    from .discover import find_base
+
+    if args.url:
+        base = normalize_base_url(args.url)
+    else:
+        try:
+            base = Session.load().base_url
+        except SessionError:
+            raise SessionError("Beim ersten Login bitte die ILIAS-Adresse angeben: "
+                               "./run.sh login <ilias-url>") from None
+    base = find_base(base)
     print(f"ILIAS: {base}")
     if args.cookie:
         sess = login_standard_browser(base)
@@ -164,7 +174,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("login", help="einloggen (Browserfenster oder Terminal)")
-    s.add_argument("url", help="ILIAS-Adresse, z. B. https://www.ilias.fh-dortmund.de/ilias")
+    s.add_argument("url", nargs="?", help="ILIAS-Adresse, z. B. www.ilias.fh-dortmund.de "
+                   "(nur beim ersten Mal nötig)")
     way = s.add_mutually_exclusive_group()
     way.add_argument("--terminal", action="store_true",
                      help="ohne Fenster: Anmeldedaten und zweiten Faktor im Terminal eingeben")
