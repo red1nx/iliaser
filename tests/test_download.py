@@ -184,6 +184,11 @@ class TestSync(DownloadCase):
         self.run_sync(name="Film.mp4", ext="mp4", cfg=Config(file_types=frozenset({"video"})))
         self.assertIn("Film.mp4", self.names())
 
+    def test_cloud_file_without_extension_is_no_pdf(self):
+        item = Item(5, "file", "Dockerfile", "x", key="cloud:1:/Dockerfile")
+        self.assertEqual(sync.file_type(PlannedFile(item, [], "Dockerfile", "x")), "ohne Endung")
+        self.assertFalse(Config().allows_type("ohne Endung"))
+
     def test_unknown_type_is_decided_by_answer(self):
         self.assertIn("übersprungen (Typ: mp4)", self.run_sync(href="nolength", name="Extra", ext="")[1])
         self.assertNotIn("Extra", " ".join(self.names()))

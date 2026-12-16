@@ -44,7 +44,8 @@ def status(pf: PlannedFile, state: State, target: Path) -> str:
 
 def file_type(pf: PlannedFile) -> str:
     """Endung laut ILIAS, sonst aus dem Namen; '' wenn erst der Download sie verrät."""
-    return pf.item.ext or extension(pf.name)
+    # Cloud-Dateien (mit eigenem Schlüssel) tragen immer ihren echten Dateinamen.
+    return pf.item.ext or extension(pf.name) or ("ohne Endung" if pf.item.key else "")
 
 
 def load_file(il, state: State, target: Path, res: CourseResult, pf: PlannedFile, st: str,
