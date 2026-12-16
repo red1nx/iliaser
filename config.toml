@@ -1,0 +1,23 @@
+# iliaser – Einstellungen
+# Diese Datei gehört dir: iliaser legt sie nur an, wenn sie fehlt, und
+# überschreibt sie nie. Die ref_id eines Kurses zeigt ./run.sh courses.
+
+[allgemein]
+# Zielordner für sync (relativ zum Projektordner oder absolut)
+ziel = "downloads"
+# Pause zwischen zwei Anfragen an ILIAS in Sekunden
+pause_sekunden = 1.0
+
+# Kurse/Gruppen, die nie geladen werden: ref_id oder exakter Titel
+ausschliessen = [
+  # 123456,
+  # "Titel eines Kurses",
+]
+
+# Eigene Ordnernamen für Kurse:  ref_id = "Ordnername"
+[kursnamen]
+# 123456 = "Mathe 1"
+
+# Semester festlegen, wenn es nicht (richtig) erkannt wird:  ref_id = "Semester"
+[semester]
+# 123456 = "WiSe 2026-27"

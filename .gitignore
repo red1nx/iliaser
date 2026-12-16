@@ -1,0 +1,14 @@
+# Geheimnisse und persönliche Daten
+session.json
+state.json
+downloads/
+debug/
+
+# Werkzeuge, Umgebungen, Caches
+.tools/
+.venv/
+.cache/
+.audit/
+__pycache__/
+*.pyc
+*.part
